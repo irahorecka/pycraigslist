@@ -1,0 +1,16 @@
+{
+  "apiVersion": 8,
+  "data": {
+    "categoryAbbr": "apa",
+    "totalResultCount": 17703,
+    "decode": {
+      "minPostingId": 8008571007,
+      "locations": [0, [1, "sfbay", "eby"], [1, "sfbay", "sby"], [1, "sfbay", "nby"], [1, "sfbay", "pen"], [1, "sfbay", "scz"], [1, "sfbay", "sfc"]],
+      "locationDescriptions": [0, "hayward / castro valley", "sunnyvale"]
+    },
+    "items": [
+      [10884633, 2930, 1, 2868, "1:1:1~37.6374~-122.067", "0iR0cu", [13, "sCZKysZ7JbDtdkGJnSszWU"], [4, "3:00a0a_aG4Fjr2etvt_0iR0cu", "3:00y0y_j6lfMWn3dQ0_0iJ0cu"], [6, "hayward-bd-ba-two-tone-designer-paint"], [10, "$2,868"], "2/BD 2/BA, Two-tone designer paint, Abundance natural light", [5, 2, 975]],
+      [14367399, 2928, 1, 3025, "2:2:2~37.3382~-122.039", "09G07g", [13, "iuxSTg4GvSrzjVRMTobJRk"], [4, "3:00b0b_bawhm05bMZr_09G07g"], [6, "cupertino-bd-apt-new-flooring-designer"], [10, "$3,025"], "2/BD apt, NEW flooring, Designer kitchen, Minutes from Apple Campus", [5, 2, 825]]
+    ]
+  }
+}
