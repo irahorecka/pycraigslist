@@ -1,9 +1,8 @@
-httpx
+requests
+curl_cffi
 bs4
 tenacity
-cchardet
-lxml
-Faker
+selenium
 pytest
 pre-commit
 absolufy-imports

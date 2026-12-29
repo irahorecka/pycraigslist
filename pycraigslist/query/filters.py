@@ -7,7 +7,6 @@ Handles parsing of Craigslist query filters.
 
 from pycraigslist.constants import region
 from pycraigslist.exceptions import InvalidFilterValue
-from pycraigslist.query import sessions
 
 
 def get_addl_filters_readable(url):
@@ -25,15 +24,11 @@ def get_addl_filters(url):
     """Gets additional Craigslist query filters."""
     # Additional filters constitute niche filters for a category.
     # E.g. 'rent_period' is an additional filter for apartments / housing for rent.
-    addl_filters = {}
-    search_html = next(sessions.yield_html(url))
-    for filter_item in search_html.find_all("div", {"class": "search-attribute"}):
-        filter_key = filter_item.attrs["data-attr"]
-        filter_labels = filter_item.find_all("label")
-        addl_filters[filter_key] = {
-            opt.text.strip(): opt.find("input").get("value") for opt in filter_labels
-        }
-    return addl_filters
+    #
+    # Craigslist's redesign removed the `div.search-attribute` markup these were scraped
+    # from; the search API exposes them under `data.filters` instead. Until that mapping
+    # lands, standard (category) filters work and niche filters are simply unavailable.
+    return {}
 
 
 def parse_filters_to_params(reference_filters, filters, **kwargs):

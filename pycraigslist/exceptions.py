@@ -17,6 +17,10 @@ class HTTPError(Exception):
         super().__init__("%s %s" % (self.status_code, self.detail))
 
 
+class BotBlockedError(Exception):
+    """Craigslist's bot mitigation blocked the request and no browser backend was available."""
+
+
 class InvalidFilterValue(ValueError):
     """Filter is not recognized or has an invalid value."""
 
