@@ -26,6 +26,7 @@ _MIN_BATCH = 360
 _AREA_ID_RE = re.compile(r'areaId"?\s*:\s*(\d+)')
 
 # A result item's trailing elements are typed sub-arrays keyed by their first value.
+_TYPE_TOKEN = 13  # [13, canonical_post_token]
 _TYPE_HOUSING = 5  # [5, bedrooms, area_ft2]
 _TYPE_SLUG = 6  # [6, url_slug]
 _TYPE_PRICE = 10  # [10, "$1,234"]
@@ -63,9 +64,12 @@ def decode_item(item, min_id, locations, category):
     # Leading scalars are positional; the location field is "loc:...~lat~lon".
     post_id = min_id + item[0]
     location = item[4].split("~")
-    _, site, area = locations[int(location[0].split(":")[0])]
+    # A location row is [code, site, area]; a site with no sub-areas omits the area.
+    loc_row = locations[int(location[0].split(":")[0])]
+    site = loc_row[1] if len(loc_row) > 1 else ""
+    area = loc_row[2] if len(loc_row) > 2 else ""
 
-    slug = price = bedrooms = area_ft2 = ""
+    slug = token = price = bedrooms = area_ft2 = ""
     title = ""
     for element in item[6:]:
         if isinstance(element, str):
@@ -74,6 +78,8 @@ def decode_item(item, min_id, locations, category):
             kind = element[0]
             if kind == _TYPE_SLUG:
                 slug = element[1]
+            elif kind == _TYPE_TOKEN:
+                token = element[1]
             elif kind == _TYPE_PRICE:
                 price = element[1]
             elif kind == _TYPE_HOUSING:
@@ -90,8 +96,7 @@ def decode_item(item, min_id, locations, category):
         "title": title,
         "neighborhood": "",
         "price": price,
-        "url": "https://%s.craigslist.org/%s/%s/d/%s/%s.html"
-        % (site, area, category, slug, post_id),
+        "url": post_url(site, area, category, slug, token, post_id),
         "lat": location[1] if len(location) > 1 else "",
         "lon": location[2] if len(location) > 2 else "",
     }
@@ -101,6 +106,18 @@ def decode_item(item, min_id, locations, category):
     if area_ft2:
         post["area-ft2"] = area_ft2
     return post
+
+
+def post_url(site, area, category, slug, token, post_id):
+    """Builds a post's URL.
+
+    A search category like `cta` is an umbrella: its posts live under subcategories
+    (e.g. `cto`, `ctd`) that the API never names, so a `/{category}/` path 404s for
+    them. The canonical token URL resolves for any post regardless of subcategory, so
+    prefer it and fall back to the per-site path only when the token is absent."""
+    if token:
+        return "https://www.craigslist.org/view/d/%s/%s" % (slug, token)
+    return "https://%s.craigslist.org/%s/%s/d/%s/%s.html" % (site, area, category, slug, post_id)
 
 
 def parse_base_url(base_url):

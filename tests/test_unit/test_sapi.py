@@ -35,9 +35,10 @@ def test_yield_posts_decodes_expected_fields():
     assert post["area-ft2"] == "975"
     assert post["lat"] == "37.6374"
     assert post["lon"] == "-122.067"
+    # The canonical token URL resolves for any post regardless of its subcategory.
     assert post["url"] == (
-        "https://sfbay.craigslist.org/eby/apa/d/"
-        "hayward-bd-ba-two-tone-designer-paint/8019455640.html"
+        "https://www.craigslist.org/view/d/"
+        "hayward-bd-ba-two-tone-designer-paint/sCZKysZ7JbDtdkGJnSszWU"
     )
 
 
@@ -56,3 +57,27 @@ def test_yield_posts_filters_by_area():
 def test_parse_base_url(base_url, expected):
     """Site, area, and category are parsed from a Craigslist search URL."""
     assert sapi.parse_base_url(base_url) == expected
+
+
+def test_decode_item_handles_site_without_sub_area():
+    """A site whose location row omits the sub-area decodes with an empty area."""
+    item = [0, 0, 0, 500, "1:0~37.0~-122.0", "code", [sapi._TYPE_SLUG, "a-post"], "A title"]
+    locations = [0, ["", "spokane"]]  # row at index 1 has no area element
+    post = sapi.decode_item(item, min_id=1000, locations=locations, category="ggg")
+    assert post["site"] == "spokane"
+    assert post["area"] == ""
+    assert post["id"] == "1000"
+
+
+def test_post_url_prefers_canonical_token():
+    """A token builds the subcategory-independent canonical URL."""
+    assert sapi.post_url("sfbay", "eby", "cta", "a-honda", "TOKEN", 123) == (
+        "https://www.craigslist.org/view/d/a-honda/TOKEN"
+    )
+
+
+def test_post_url_falls_back_to_per_site_path_without_token():
+    """Without a token, fall back to the legacy per-site path."""
+    assert sapi.post_url("sfbay", "eby", "apa", "a-flat", "", 123) == (
+        "https://sfbay.craigslist.org/eby/apa/d/a-flat/123.html"
+    )
