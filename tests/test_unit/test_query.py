@@ -5,7 +5,6 @@ pycraigslist.tests.test_unit.test_query
 Tests individual functions and class methods within the pycraigslist.query module.
 """
 
-
 from pytest import mark, param
 
 import pycraigslist
