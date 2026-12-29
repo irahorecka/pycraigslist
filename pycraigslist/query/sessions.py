@@ -71,15 +71,17 @@ def get_html(url, params=None):
 
 
 def yield_html(url, **kwargs):
-    """Yields bs4.BeautifulSoup object(s) for one URL or an iterable of URLs."""
+    """Yields bs4.BeautifulSoup object(s) for one URL or an iterable of URLs.
+
+    A post that has been removed since the search (404/410) is skipped rather than
+    ending the batch, so one dead listing never aborts a detailed search."""
     if isinstance(url, str):
-        yield get_html(url, **parse_kwargs(kwargs))
+        html = get_removable_html(url, **parse_kwargs(kwargs))
+        if html is not None:
+            yield html
         return
     urls = list(url)
-    if len(urls) == 1:
-        yield get_html(urls[0], **parse_kwargs(kwargs))
-        return
-    # Multiple requests - fetch concurrently, preserving input order.
+    # Fetch concurrently, preserving input order.
     params = kwargs.get("params") or [{} for _ in urls]
     yield from threaded_get_html(urls, params)
 
@@ -129,10 +131,24 @@ def _is_blocked(response):
     return response.headers.get("cf-mitigated") == "challenge"
 
 
+def get_removable_html(url, params=None):
+    """Gets a post's BeautifulSoup, or None if the post has been removed (404/410)."""
+    try:
+        return get_html(url, params=params)
+    except HTTPError as error:
+        if error.status_code in (404, 410):
+            return None
+        raise
+
+
 def threaded_get_html(urls, params):
-    """Yields BeautifulSoup objects for `urls` concurrently, preserving order."""
+    """Yields BeautifulSoup objects for `urls` concurrently, preserving order.
+
+    Posts that have been removed since the search (404/410) are skipped."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-        yield from executor.map(get_html, urls, params)
+        for html in executor.map(get_removable_html, urls, params):
+            if html is not None:
+                yield html
 
 
 def parse_kwargs(kwargs):
