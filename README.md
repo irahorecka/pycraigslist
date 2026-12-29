@@ -17,20 +17,25 @@
 -   I do not work or have an affiliation with Craigslist.
 -   This library is intended for educational purposes.
 
-## Dealing with Cloudflare Restrictions
-
-> [!WARNING]
-> **Cloudflare anti-bot protection blocks direct API access.**
-
-If you encounter issues retrieving posts from Craigslist due to Cloudflare’s anti-scraping measures, consider using [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr). This open-source proxy solution bypasses Cloudflare’s protections.  
-
-To get started:  
-1. Follow the [installation guide](https://github.com/FlareSolverr/FlareSolverr#Installation) to spin up the Docker container.  
-2. Route your API requests through FlareSolverr to retrieve the desired HTML content.  
-
 ## Installation
 
-    pip install pycraigslist
+``` bash
+pip install pycraigslist             # core: curl_cffi browser-grade requests
+pip install pycraigslist[browser]    # + headless browser fallback (selenium)
+```
+
+## Handling bot mitigation
+
+Craigslist fronts its site with bot mitigation that blocks naive requests.
+pycraigslist clears this for you:
+
+1.  **curl_cffi** — requests are sent with a real browser's TLS fingerprint,
+    which clears most blocks without launching a browser.
+2.  **selenium** (optional) — if a block is still served, a headless browser
+    clears it and the rest of the session is routed through it. Install with
+    `pip install pycraigslist[browser]`.
+3.  **Fallback** — without the browser extra, an unclearable block raises
+    `BotBlockedError`.
 
 ## Quick start
 
@@ -44,18 +49,18 @@ miatas = pycraigslist.forsale.cta(site="sfbay", area="eby", query="Mazda Miata")
 for miata in miatas.search():
     print(miata)
 
->>> {'country': 'US',
-    'region': 'CA',
-    'site': 'sfbay',
+>>> {'site': 'sfbay',
     'area': 'eby',
-    'category': 'cto',
-    'id': '7291715564',
+    'category': 'cta',
+    'id': '8022635883',
     'repost_of': '',
-    'last_updated': '2021-03-15 09:06',
-    'title': '1990 Mazda Miata',
-    'neighborhood': 'oakland lake merritt / grand',
-    'price': '$5,000',
-    'url': 'https://sfbay.craigslist.org/eby/cto/d/oakland-1990-mazda-miata/7291715564.html'}
+    'last_updated': '',
+    'title': '2021 Mazda MX-5 Miata Grand Touring',
+    'neighborhood': '',
+    'price': '$22,000',
+    'url': 'https://www.craigslist.org/view/d/berkeley-2021-mazda-mx-miata-grand/oajJT6TrihJtdqzypa9C59',
+    'lat': '37.8585',
+    'lon': '-122.268'}
     # ...
 ```
 
@@ -85,18 +90,18 @@ paid_gigs = pycraigslist.gigs(site="portland", is_paid=True)
 for gig in paid_gigs.search():
     print(gig)
 
->>> {'country': 'US',
-    'region': 'OR',
-    'site': 'portland',
+>>> {'site': 'portland',
     'area': 'mlt',
-    'category': 'lbg',
-    'id': '7295392821',
-    'repost_of': '7292985211',
-    'last_updated': '2021-03-22 13:00',
-    'title': 'Packing and moving',
-    'neighborhood': 'SE Portland',
+    'category': 'ggg',
+    'id': '8022920589',
+    'repost_of': '',
+    'last_updated': '',
+    'title': 'Need Laundry service for a local pottery',
+    'neighborhood': '',
     'price': '',
-    'url': 'https://portland.craigslist.org/mlt/lbg/d/portland-packing-and-moving/7295392821.html'}
+    'url': 'https://www.craigslist.org/view/d/portland-need-laundry-service-for-local/vgrJQXEH6etTQ3ZmoYJ2oU',
+    'lat': '45.484',
+    'lon': '-122.6365'}
     # ...
 ```
 
@@ -145,60 +150,31 @@ E.g., use `pycraigslist.housing.vac` to search for vacation rentals.
 Apply search filters to narrow your query. Use `.get_filters()` to find
 valid filters for a class or subclass instance.
 
-Search filters are sensitive to the language of the region. E.g., get
-filters for cars & trucks for sale in Tokyo, Japan:
+`.get_filters()` returns the filters valid for a class or subclass. E.g., get
+filters for cars & trucks for sale in the SF Bay Area:
 
 ``` python
 import pycraigslist
 
-tokyo_autos = pycraigslist.forsale.cta(site="tokyo")
-print(tokyo_autos.get_filters())
+bay_autos = pycraigslist.forsale.cta(site="sfbay")
+print(bay_autos.get_filters())
 
 >>> {'query': '...', 'search_titles': 'True/False', 'has_image': 'True/False',
     'posted_today': 'True/False', 'bundle_duplicates': 'True/False',
     'search_distance': '...', 'zip_code': '...', 'min_price': '...', 'max_price': '...',
     'make_model': '...', 'min_year': '...', 'max_year': '...', 'min_miles': '...',
-    'max_miles': '...', 'min_engine_displacement': '...', 'max_engine_displacement': '...',
-    'condition': ['新品', 'ほぼ新品', '美品', '良品', '使用に問題なし', 'サルベージ'],
-    'auto_cylinders': ['3気筒', '4気筒', '5気筒', '6気筒', '8気筒', '10気筒', '12気筒', 'その他'],
-    'auto_drivetrain': ['前輪', '後輪', '4WD'],
-    'auto_fuel_type': ['ガソリン', 'ディーゼル', 'ハイブリッド', '電気', 'その他'],
-    'auto_paint': ['ブラック', 'ブルー', 'ブラウン', 'グリーン', 'グレー', 'オレンジ', 'パープル',
-                   'レッド', 'シルバー', 'ホワイト', 'イエロー', 'カスタム'],
-    'auto_size': ['コンパクト', 'フルサイズ', '中型', 'サブコンパクト'],
-    'auto_title_status': ['クリーン', 'サルベージ', '再生', '部品のみ', '先取特権', '不明'],
-    'auto_transmission': ['MT', 'AT', 'その他'],
-    'auto_bodytype': ['バス', 'コンバーチブル', 'クーペ', 'ハッチバック', 'ミニバン', 'オフロード',
-                      'ピックアップ', 'セダン', 'トラック', 'SUV', 'ワゴン', 'バン', 'その他'],
-    'language': ['afrikaans', 'català', 'dansk', 'deutsch', 'english', 'español', 'suomi',
-                 'français', 'italiano', 'nederlands', 'norsk', 'português', 'svenska',
-                 'filipino', 'türkçe', '中文', 'العربية', '日本語', '한국말', 'русский',
-                 'tiếng việt']}
+    'max_miles': '...', 'min_engine_displacement': '...', 'max_engine_displacement': '...'}
 ```
 
-E.g., use the filter parameter \"クリーン\" to find cars & trucks with
-clean titles:
+E.g., use `min_price` and `max_price` to find cars & trucks between $5,000
+and $10,000:
 
 ``` python
 import pycraigslist
 
-tokyo_autos = pycraigslist.forsale.cta(site="tokyo", auto_title_status="クリーン")
-for auto in tokyo_autos.search():
+bay_autos = pycraigslist.forsale.cta(site="sfbay", min_price=5000, max_price=10000)
+for auto in bay_autos.search():
     print(auto)
-
->>> {'country': 'JP',
-    'region': '',
-    'site': 'tokyo',
-    'area': '',
-    'category': 'cto',
-    'id': '7301105503',
-    'repost_of': '',
-    'last_updated': '2021-04-03 14:04',
-    'title': 'Suzuki Jimny 660 XG 4WD Keyless Entry Aluminum Wheel Non-Smoking Car',
-    'neighborhood': 'Chiba Ken, Noda shi, Funakata 1630-1',
-    'price': '¥650,000',
-    'url': 'https://tokyo.craigslist.org/cto/d/suzuki-jimny-660-xg-4wd-keyless-entry/7301105503.html'}
-    # ...
 ```
 
 When applying many filters, pass a dictionary of filters into the
@@ -240,18 +216,18 @@ gardening_services = pycraigslist.services.fgs(site="denver")
 for service in gardening_services.search(limit=20):
     print(service)
 
->>> {'country': 'US',
-    'region': 'CO',
-    'site': 'denver',
+>>> {'site': 'denver',
     'area': '',
     'category': 'fgs',
-    'id': '7301324564',
-    'repost_of': '6974119634',
-    'last_updated': '2021-04-03 11:47',
-    'title': '🌲 Tree Removal/Trimming, Stump Grind: LICENSED/INSURED! 720-605-1584',
-    'neighborhood': 'All Areas',
+    'id': '8022936213',
+    'repost_of': '',
+    'last_updated': '',
+    'title': "Alex's tree removel FREE ESTIMATE!!!",
+    'neighborhood': '',
     'price': '',
-    'url': 'https://denver.craigslist.org/fgs/d/littleton-tree-removal-trimming-stump/7301324564.html'}
+    'url': 'https://www.craigslist.org/view/d/aurora-alexs-tree-removel-free-estimate/o4DtHrExmHTAUF3QCDJ6xH',
+    'lat': '39.7368',
+    'lon': '-104.8646'}
     # ...
 ```
 
@@ -263,40 +239,38 @@ keyword parameter in `.search` also applies to `.search_detail`. Set
 default, `include_body=False`. Disclaimer: `.search_detail` is more time
 consuming than `.search`.
 
-E.g., get detailed posts with the post body for all cars & trucks for
-sale in Abilene, Texas:
+E.g., get detailed posts with the post body for apartments for rent in
+the East Bay, California:
 
 ``` python
 import pycraigslist
 
-all_autos = pycraigslist.forsale.cta(site="abilene")
-for auto in all_autos.search_detail(include_body=True):
-    print(auto)
+apartments = pycraigslist.housing.apa(site="sfbay", area="eby", max_price=3000)
+for apartment in apartments.search_detail(include_body=True):
+    print(apartment)
 
->>> {'country': 'US',
-    'region': 'TX',
-    'site': 'abilene',
-    'area': '',
-    'category': 'cto',
-    'id': '7309894792',
+>>> {'site': 'sfbay',
+    'area': 'eby',
+    'category': 'apa',
+    'id': '8022968994',
     'repost_of': '',
-    'last_updated': '2021-04-20 12:17',
-    'title': '2009 Mercedes GL-320',
-    'neighborhood': 'Brownwood',
-    'price': '$12,000',
-    'url': 'https://abilene.craigslist.org/cto/d/brownwood-2009-mercedes-gl-320/7309894792.html',
-    'lat': '31.729000',
-    'lon': '-99.019000',
-    'address': '',
-    'misc': ['2009 mercedes-benz gl-class'],
-    'condition': 'excellent',
-    'drive': 'fwd',
-    'fuel': 'diesel',
-    'odometer': '100700',
-    'paint_color': 'black',
-    'title_status': 'clean',
-    'transmission': 'automatic',
-    'body': 'BEAUTIFUL car inside and out!! Diesel with only 100k, mechanic says its in great condition.'}
+    'last_updated': '',
+    'title': 'TMLP 12-mo. | BBQ Grill, Pond Views, Spacious Patio or Balcony',
+    'neighborhood': '',
+    'price': '$2,749',
+    'url': 'https://www.craigslist.org/view/d/pleasant-hill-tmlp-12-mo-bbq-grill-pond/vYa8FDJx6RZ78vy5kh8kpp',
+    'lat': '37.957477',
+    'lon': '-122.055385',
+    'bedrooms': '2',
+    'area-ft2': '1019',
+    'address': '637 Stonebridge Way near Ellinwood Way',
+    'misc': ['2br / 2ba', '1019ft2', 'monthly', 'apartment', 'w/d in unit',
+             'detached garage', 'air conditioning'],
+    'rent_period': '',
+    'cats_ok': 'true',
+    'dogs_ok': 'true',
+    'no_smoking': 'true',
+    'body': 'Beds: 2 Baths: 2 Square Feet: 1019 ...'}
     # ...
 ```
 
@@ -330,6 +304,8 @@ pycraigslist has the following exceptions:
 
 -   `ConnectionError` : exceeded maximum retries for a query
 -   `HTTPError` : encountered a client or server error
+-   `BotBlockedError` : Craigslist's bot mitigation blocked the request and
+    no browser backend was available
 -   `InvalidFilterValue` : filter is not recognized or has an invalid
     value
 
@@ -338,7 +314,12 @@ To use pycraigslist exceptions, import / import from
 
 ``` python
 import pycraigslist
-from pycraigslist.exceptions import ConnectionError, HTTPError, InvalidFilterValue
+from pycraigslist.exceptions import (
+    ConnectionError,
+    HTTPError,
+    BotBlockedError,
+    InvalidFilterValue,
+)
 
 try:
     sf_bikes = pycraigslist.forsale.bia(site="sfbay", area="sfc", min_price=50)
@@ -348,6 +329,8 @@ except ConnectionError:
     print("Yikes! Something's up with the network.")
 except HTTPError as e:
     print(f"Bad HTTP response encountered: {e.status_code} {e.detail}")
+except BotBlockedError:
+    print("Craigslist blocked the request. Install the browser backend: pip install pycraigslist[browser]")
 except InvalidFilterValue as e:
     print(f"Craigslist filter validation failed. Filter: '{e.name}', Value: '{e.value}'")
 ```
