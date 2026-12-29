@@ -126,7 +126,8 @@ def get_attrs(post_content, **kwargs):
 
 def get_attr_keys(post_content):
     """Gets attribute reference keys from post's HTML content."""
-    for attribute in post_content.find_all("p", {"class": "attrgroup"}):
+    # Craigslist moved attribute groups from <p> to <div>; match either tag.
+    for attribute in post_content.find_all(["p", "div"], {"class": "attrgroup"}):
         for attr in attribute.find_all("span"):
             attr_text = attr.text.strip()
             if attr_text:
