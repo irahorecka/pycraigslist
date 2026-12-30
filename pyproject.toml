@@ -5,8 +5,16 @@ build-backend = "flit_core.buildapi"
 [project]
 name = "pycraigslist"
 dynamic = ["version"]
-description = "A simple and expressive Craigslist API wrapper"
+description = "Search and scrape Craigslist listings in Python"
 readme = "README.md"
+keywords = [
+    "craigslist",
+    "classifieds",
+    "scraper",
+    "web scraping",
+    "craigslist api",
+    "search craigslist",
+]
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Ira Horecka", email = "ira89@icloud.com" }]
@@ -35,3 +43,5 @@ browser = ["selenium>=4.0.0"]
 
 [project.urls]
 Homepage = "https://github.com/irahorecka/pycraigslist"
+Source = "https://github.com/irahorecka/pycraigslist"
+Issues = "https://github.com/irahorecka/pycraigslist/issues"
